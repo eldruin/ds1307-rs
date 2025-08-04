@@ -1,5 +1,8 @@
 use crate::{Ds1307, Error};
+#[cfg(feature = "blocking")]
 use embedded_hal::i2c::I2c;
+#[cfg(feature = "async")]
+use embedded_hal_async::i2c::I2c as AsyncI2c;
 
 pub struct Register;
 impl Register {
@@ -28,6 +31,7 @@ impl BitFlags {
 
 pub const ADDR: u8 = 0b110_1000;
 
+#[cfg(feature = "blocking")]
 impl<I2C, E> Ds1307<I2C>
 where
     I2C: I2c<Error = E>,
@@ -76,6 +80,65 @@ where
         let mut data = [0];
         self.i2c
             .write_read(ADDR, &[register], &mut data)
+            .map_err(Error::I2C)
+            .and(Ok(data[0]))
+    }
+}
+
+#[cfg(feature = "async")]
+impl<I2C, E> Ds1307<I2C>
+where
+    I2C: AsyncI2c<Error = E>,
+{
+    pub(crate) async fn register_bit_flag_high_async(
+        &mut self,
+        address: u8,
+        bitmask: u8,
+    ) -> Result<bool, Error<E>> {
+        let data = self.read_register_async(address).await?;
+        Ok((data & bitmask) != 0)
+    }
+
+    pub(crate) async fn set_register_bit_flag_async(
+        &mut self,
+        address: u8,
+        bitmask: u8,
+    ) -> Result<(), Error<E>> {
+        let data = self.read_register_async(address).await?;
+        if (data & bitmask) == 0 {
+            self.write_register_async(address, data | bitmask).await
+        } else {
+            Ok(())
+        }
+    }
+
+    pub(crate) async fn clear_register_bit_flag_async(
+        &mut self,
+        address: u8,
+        bitmask: u8,
+    ) -> Result<(), Error<E>> {
+        let data = self.read_register_async(address).await?;
+        if (data & bitmask) != 0 {
+            self.write_register_async(address, data & !bitmask).await
+        } else {
+            Ok(())
+        }
+    }
+
+    pub(crate) async fn write_register_async(
+        &mut self,
+        register: u8,
+        data: u8,
+    ) -> Result<(), Error<E>> {
+        let payload: [u8; 2] = [register, data];
+        self.i2c.write(ADDR, &payload).await.map_err(Error::I2C)
+    }
+
+    pub(crate) async fn read_register_async(&mut self, register: u8) -> Result<u8, Error<E>> {
+        let mut data = [0];
+        self.i2c
+            .write_read(ADDR, &[register], &mut data)
+            .await
             .map_err(Error::I2C)
             .and(Ok(data[0]))
     }
