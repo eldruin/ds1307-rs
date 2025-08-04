@@ -6,11 +6,40 @@
 //! - Enable and disable the real-time clock. See: [`set_running()`].
 //! - Read and write user RAM. See: [`read_ram()`].
 //! - Control square-wave output. See: [`enable_square_wave_output()`].
+//! - Support for both blocking and async operations.
 //!
 //! [`datetime()`]: Ds1307::datetime
 //! [`set_running()`]: Ds1307::set_running
 //! [`read_ram()`]: Ds1307::read_ram
 //! [`enable_square_wave_output()`]: Ds1307::enable_square_wave_output
+//!
+//! ## Features
+//!
+//! This crate supports both blocking and async I2C operations:
+//!
+//! - **`blocking`** (default): Uses `embedded-hal` for synchronous/blocking I2C operations
+//! - **`async`**: Uses `embedded-hal-async` for asynchronous I2C operations
+//!
+//! You can enable async support by adding the `async` feature to your `Cargo.toml`:
+//!
+//! ```toml
+//! [dependencies]
+//! ds1307 = { version = "0.8", features = ["async"] }
+//! ```
+//!
+//! When using the async feature, async methods are available with an `_async` suffix:
+//! - [`datetime_async()`], [`set_datetime_async()`]
+//! - [`read_ram_async()`], [`write_ram_async()`]
+//! - [`running_async()`], [`set_running_async()`], [`halt_async()`]
+//! - And all other methods have async equivalents
+//!
+//! [`datetime_async()`]: Ds1307::datetime_async
+//! [`set_datetime_async()`]: Ds1307::set_datetime_async
+//! [`read_ram_async()`]: Ds1307::read_ram_async
+//! [`write_ram_async()`]: Ds1307::write_ram_async
+//! [`running_async()`]: Ds1307::running_async
+//! [`set_running_async()`]: Ds1307::set_running_async
+//! [`halt_async()`]: Ds1307::halt_async
 //!
 //! ## The device
 //!
@@ -142,7 +171,10 @@
 #![deny(missing_docs)]
 #![no_std]
 
+#[cfg(feature = "blocking")]
 use embedded_hal::i2c::I2c;
+#[cfg(feature = "async")]
+use embedded_hal_async::i2c::I2c as AsyncI2c;
 
 /// All possible errors in this crate
 #[derive(Debug)]
@@ -171,6 +203,7 @@ pub use crate::square_wave::{SqwOutLevel, SqwOutRate};
 mod register_access;
 use crate::register_access::{BitFlags, Register, ADDR};
 
+#[cfg(feature = "blocking")]
 impl<I2C, E> Ds1307<I2C>
 where
     I2C: I2c<Error = E>,
@@ -182,6 +215,22 @@ where
 
     /// Destroy driver instance, return I²C bus instance.
     pub fn destroy(self) -> I2C {
+        self.i2c
+    }
+}
+
+#[cfg(feature = "async")]
+impl<I2C, E> Ds1307<I2C>
+where
+    I2C: AsyncI2c<Error = E>,
+{
+    /// Create a new instance for async operations.
+    pub fn new_async(i2c: I2C) -> Self {
+        Ds1307 { i2c }
+    }
+
+    /// Destroy driver instance, return I²C bus instance.
+    pub fn destroy_async(self) -> I2C {
         self.i2c
     }
 }

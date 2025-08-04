@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+## [0.7.0] - 2025-01-08
+
+### Added
+- Added async support through `embedded-hal-async` library.
+- Added `async` feature flag for async operations.
+- All blocking functionality is preserved under the `blocking` feature (enabled by default).
+- Async versions of all public methods with `_async` suffix:
+  - `datetime_async`, `set_datetime_async`
+  - `seconds_async`, `minutes_async`, `hours_async`, etc.
+  - `read_ram_async`, `write_ram_async`
+  - `running_async`, `set_running_async`, `halt_async`
+  - `square_wave_output_enabled_async`, `enable_square_wave_output_async`, etc.
+- New constructor `new_async()` for async I2C devices.
+- Support for both blocking and async features simultaneously.
+
+### Changed
+- Updated feature configuration with `blocking` (default) and `async` options.
+- All blocking code is now feature-gated with `#[cfg(feature = "blocking")]`.
+- Async code is feature-gated with `#[cfg(feature = "async")]`.
+
 ## [0.6.0] - 2024-02-01
 
 ### Changed
@@ -80,7 +100,8 @@ This crate is now functionally complete.
 This is the initial release to crates.io.
 
 <!-- next-url -->
-[Unreleased]: https://github.com/eldruin/ds1307-rs/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/eldruin/ds1307-rs/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/eldruin/ds1307-rs/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/eldruin/ds1307-rs/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/eldruin/ds1307-rs/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/eldruin/ds1307-rs/compare/v0.3.0...v0.4.0
